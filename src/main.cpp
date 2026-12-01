@@ -7,6 +7,7 @@
 
 #include "app_launcher.hpp"
 #include "layer_window.hpp"
+#include "opela/config/desktop_settings.hpp"
 
 // Modules QML liés statiquement : leurs plugins doivent être importés explicitement.
 Q_IMPORT_QML_PLUGIN(Opela_ConfigPlugin)
@@ -44,7 +45,10 @@ int main(int argc, char* argv[]) {
   if (desktop == nullptr || panel == nullptr || menu == nullptr) return 1;
 
   opela::shell::configure_layer_window(*desktop, opela::shell::Role::Desktop);
-  opela::shell::configure_layer_window(*panel, opela::shell::Role::Panel);
+  // Le bord de la barre vient des réglages, suivis en direct.
+  const auto* settings =
+      engine.singletonInstance<opela::config::DesktopSettings*>("Opela.Config", "DesktopSettings");
+  opela::shell::configure_layer_window(*panel, opela::shell::Role::Panel, settings);
   // Pas de show() : sa visibilité suit ShellState.openMenu.
   opela::shell::configure_layer_window(*menu, opela::shell::Role::Menu);
   desktop->show();

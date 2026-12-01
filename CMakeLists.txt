@@ -29,7 +29,7 @@ qt_add_qml_module(opela-shell
 target_include_directories(opela-shell PRIVATE src)
 
 target_link_libraries(opela-shell PRIVATE Qt6::Core Qt6::Gui Qt6::Qml Qt6::Quick
-  LayerShellQt::Interface opela_configplugin opela_styleplugin)
+  LayerShellQt::Interface opela_config opela_configplugin opela_styleplugin)
 target_compile_definitions(opela-shell PRIVATE QT_NO_CAST_FROM_ASCII QT_NO_CAST_TO_ASCII QT_STRICT_ITERATORS)
 
 opela_apply_defaults(opela-shell)

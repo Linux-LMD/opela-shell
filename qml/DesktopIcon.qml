@@ -8,8 +8,16 @@ Item {
     property string symbol
     property color accentColor: Theme.wallpaperAccent
     property bool selected: false
+    // Glisser-déposer : l'icône suit le pointeur, le parent décide de la place d'arrivée.
+    readonly property bool dragging: dragHandler.active
     signal pressed(int modifiers)
     signal activated()
+    signal dragMoved()
+    signal dropped()
+
+    opacity: dragging ? 0.85 : 1
+    onXChanged: if (dragging) dragMoved()
+    onYChanged: if (dragging) dragMoved()
 
     width: 104
     height: 112
@@ -59,5 +67,11 @@ Item {
         hoverEnabled: true
         onPressed: event => root.pressed(event.modifiers)
         onDoubleClicked: root.activated()
+    }
+
+    DragHandler {
+        id: dragHandler
+        acceptedButtons: Qt.LeftButton
+        onActiveChanged: if (!active) root.dropped()
     }
 }

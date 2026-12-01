@@ -32,9 +32,16 @@ Window {
     MenuPanel {
         id: startMenu
         visible: ShellState.openMenu === "start"
-        // Au-dessus du lanceur, qui suit l'alignement de la barre.
-        anchors { bottom: parent.bottom; bottomMargin: 4 }
-        x: DesktopSettings.taskbarAlignment === "left" ? 8 : Math.round((parent.width - width) / 2)
+        // Contre la barre, au niveau du lanceur, qui suit son alignement. La fenêtre s'arrête
+        // au bord de la barre : le menu se colle au bord opposé à celui de la barre.
+        readonly property bool atStart: DesktopSettings.taskbarAlignment === "left"
+        x: ShellState.panelVertical
+           ? (ShellState.panelEdge === DesktopSettings.LEFT ? 4 : parent.width - width - 4)
+           : (atStart ? 8 : Math.round((parent.width - width) / 2))
+        y: !ShellState.panelVertical
+           ? (ShellState.panelEdge === DesktopSettings.TOP ? 4 : parent.height - height - 4)
+           : Math.max(8, Math.min(parent.height - height - 8,
+                                  atStart ? 8 : Math.round((parent.height - 36) / 2)))
         entries: [
             { key: "files", label: "Fichiers" },
             { key: "terminal", label: "Terminal" },
