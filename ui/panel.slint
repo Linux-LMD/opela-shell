@@ -1,0 +1,81 @@
+import { Theme } from "theme.slint";
+
+// Barre des tâches, sur le bord de l'écran choisi dans les réglages : le lanceur (au début ou au
+// centre) et l'horloge à l'autre bout. Flottante, elle est détachée des bords ; sinon elle les touche.
+// Sur un bord vertical, la barre est une colonne et l'horloge est resserrée.
+export component PanelWindow inherits Window {
+    in property <bool> vertical;
+    in property <bool> floating;
+    in property <bool> centered;
+    in property <bool> start-menu-open;
+    // Bord de l'écran : le filet d'une barre collée est du côté du bureau.
+    in property <string> edge: "bottom";
+    in property <length> gap;
+    in property <string> clock-text;
+
+    callback toggle-start-menu();
+    callback close-menus();
+
+    no-frame: true;
+    background: transparent;
+
+    bar := Rectangle {
+        x: root.gap;
+        y: root.gap;
+        width: root.width - 2 * root.gap;
+        height: root.height - 2 * root.gap;
+        border-radius: root.floating ? Theme.radius + 4px : 0px;
+        background: Theme.surface;
+        border-color: Theme.border;
+        border-width: root.floating ? 1px : 0px;
+
+        // Barre collée au bord : seul un filet la sépare du bureau, du côté du bureau.
+        Rectangle {
+            visible: !root.floating;
+            width: root.vertical ? 1px : parent.width;
+            height: root.vertical ? parent.height : 1px;
+            x: root.edge == "left" ? parent.width - 1px : 0px;
+            y: root.edge == "top" ? parent.height - 1px : 0px;
+            background: Theme.border;
+        }
+
+        // Un clic ailleurs sur la barre ferme les menus.
+        TouchArea {
+            clicked => { root.close-menus(); }
+        }
+
+        // Bouton lanceur : grille de 3x3 points.
+        launcher := Rectangle {
+            width: 36px;
+            height: 36px;
+            border-radius: Theme.radius - 2px;
+            x: root.vertical || root.centered ? (parent.width - self.width) / 2 : 8px;
+            y: !root.vertical || root.centered ? (parent.height - self.height) / 2 : 8px;
+            background: root.start-menu-open ? Theme.surface-selected
+                      : launcher-touch.has-hover ? Theme.surface-hover : transparent;
+
+            for i in 9: Rectangle {
+                width: 5px;
+                height: 5px;
+                border-radius: 2.5px;
+                background: Theme.accent;
+                x: (launcher.width - 23px) / 2 + mod(i, 3) * 9px;
+                y: (launcher.height - 23px) / 2 + floor(i / 3) * 9px;
+            }
+
+            launcher-touch := TouchArea {
+                clicked => { root.toggle-start-menu(); }
+            }
+        }
+
+        clock := Text {
+            text: root.clock-text;
+            horizontal-alignment: center;
+            color: Theme.text;
+            font-family: Theme.font-family;
+            font-size: Theme.font-size-body;
+            x: root.vertical ? (parent.width - self.width) / 2 : parent.width - self.width - 16px;
+            y: root.vertical ? parent.height - self.height - 16px : (parent.height - self.height) / 2;
+        }
+    }
+}

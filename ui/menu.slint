@@ -1,0 +1,149 @@
+import { Theme } from "theme.slint";
+
+export struct MenuEntry { key: string, label: string }
+
+// Menu simple : une liste d'entrées, à la souris ou au clavier (flèches, Entrée, Espace, Échap).
+// Sa position est fixée par le parent.
+component MenuPanel inherits Rectangle {
+    in property <[MenuEntry]> entries;
+    in-out property <int> current-index: -1;
+
+    callback triggered(string);
+    callback dismissed();
+
+    width: 240px;
+    height: entries.length * 36px + 16px;
+    border-radius: Theme.radius;
+    background: Theme.sidebar;
+    border-color: Theme.border;
+    border-width: 1px;
+
+    // À appeler à chaque ouverture.
+    public function activate() {
+        current-index = -1;
+        scope.focus();
+    }
+
+    function move(step: int) {
+        if (entries.length == 0) { return; }
+        current-index = current-index < 0
+            ? (step > 0 ? 0 : entries.length - 1)
+            : mod(current-index + step + entries.length, entries.length);
+    }
+
+    scope := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.DownArrow) {
+                root.move(1);
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                root.move(-1);
+                return accept;
+            }
+            if (event.text == Key.Escape) {
+                root.dismissed();
+                return accept;
+            }
+            if ((event.text == Key.Return || event.text == " ") && root.current-index >= 0) {
+                root.triggered(root.entries[root.current-index].key);
+                return accept;
+            }
+            reject
+        }
+
+        // Retient les clics sur les marges, pour qu'ils n'atteignent pas ce qui est dessous.
+        TouchArea {}
+
+        for entry[index] in root.entries: Rectangle {
+            x: 8px;
+            y: 8px + index * 36px;
+            width: parent.width - 16px;
+            height: 36px;
+            border-radius: Theme.radius - 6px;
+            background: root.current-index == index ? Theme.surface-selected : transparent;
+
+            Text {
+                x: Theme.spacing;
+                width: parent.width - 2 * Theme.spacing;
+                height: parent.height;
+                text: entry.label;
+                color: Theme.text;
+                font-family: Theme.font-family;
+                font-size: Theme.font-size-body;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+
+            TouchArea {
+                changed has-hover => {
+                    if (self.has-hover) {
+                        root.current-index = index;
+                    } else if (root.current-index == index) {
+                        root.current-index = -1;
+                    }
+                }
+                clicked => { root.triggered(entry.key); }
+            }
+        }
+    }
+}
+
+// Menu démarrer et menu contextuel du bureau. La fenêtre, transparente, couvre l'écran au-dessus
+// de la barre : un clic en dehors du menu le ferme. Elle reçoit le clavier.
+export component MenuWindow inherits Window {
+    // « start » ou « context ».
+    in property <string> mode: "start";
+    in property <[MenuEntry]> start-entries;
+    in property <[MenuEntry]> context-entries;
+    // Bord de la barre et alignement du lanceur : le menu démarrer se place contre eux.
+    in property <string> edge: "bottom";
+    in property <bool> at-start;
+    in property <length> context-x;
+    in property <length> context-y;
+
+    callback triggered(string);
+    callback dismissed();
+
+    no-frame: true;
+    background: transparent;
+
+    public function activate() {
+        if (mode == "start") { start-menu.activate(); } else { context-menu.activate(); }
+    }
+
+    TouchArea {
+        clicked => { root.dismissed(); }
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) {
+                root.dismissed();
+            }
+        }
+    }
+
+    start-menu := MenuPanel {
+        visible: root.mode == "start";
+        // Contre la barre, au niveau du lanceur, qui suit son alignement. La fenêtre s'arrête au
+        // bord de la barre : le menu se colle au bord opposé à celui de la barre.
+        x: (root.edge == "left" || root.edge == "right")
+            ? (root.edge == "left" ? 4px : root.width - self.width - 4px)
+            : (root.at-start ? 8px : (root.width - self.width) / 2);
+        y: !(root.edge == "left" || root.edge == "right")
+            ? (root.edge == "top" ? 4px : root.height - self.height - 4px)
+            : max(8px, min(root.height - self.height - 8px,
+                           root.at-start ? 8px : (root.height - 36px) / 2));
+        entries: root.start-entries;
+        dismissed => { root.dismissed(); }
+        triggered(key) => { root.triggered(key); }
+    }
+
+    // Au point cliqué, sans déborder de la zone au-dessus de la barre.
+    context-menu := MenuPanel {
+        visible: root.mode == "context";
+        x: max(0px, min(root.context-x, root.width - self.width));
+        y: max(0px, min(root.context-y, root.height - self.height));
+        entries: root.context-entries;
+        dismissed => { root.dismissed(); }
+        triggered(key) => { root.triggered(key); }
+    }
+}

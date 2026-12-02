@@ -1,0 +1,33 @@
+// Design tokens d'Opela (miroir de libs/opela/style/qml/Theme.qml). Slint instancie les globales
+// par fenêtre : Rust règle « dark », les accents et le fond d'écran sur chacune (cf. src/ui.rs).
+export global Theme {
+    in property <bool> dark: true;
+    in property <color> accent: #7c9cff;
+    in property <color> wallpaper-accent: #7c9cff;
+    in property <color> wallpaper-top: #1b1f3b;
+    in property <color> wallpaper-bottom: #0d1117;
+
+    // Surfaces
+    out property <color> sidebar: dark ? #1c2030 : #F1F2F5;
+    out property <color> surface: dark ? #1c2030cc : #F1F2F5;
+    out property <color> surface-hover: dark ? #ffffff33 : #00000014;
+    out property <color> surface-selected: accent.with-alpha(0.2);
+    out property <color> border: dark ? #ffffff22 : #C9CED6;
+
+    // Texte
+    out property <color> text: dark ? #f2f4f8 : #1A1D23;
+
+    // Sur le fond d'écran, toujours foncé quel que soit le thème
+    out property <color> wallpaper-text: #f2f4f8;
+    out property <color> wallpaper-hover: #ffffff33;
+    out property <color> wallpaper-selected: wallpaper-accent.with-alpha(0.2);
+
+    // Formes et espacements
+    out property <length> radius: 14px;
+    out property <length> spacing: 12px;
+
+    // Typographie
+    out property <string> font-family: "Inter";
+    out property <length> font-size-body: 14px;
+    out property <length> font-size-small: 12px;
+}

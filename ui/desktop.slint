@@ -1,0 +1,253 @@
+import { Theme } from "theme.slint";
+
+export struct IconData {
+    key: string,
+    label: string,
+    glyph: string,
+    tint: color,
+    selected: bool,
+    // Case sur la grille ; -1 : pas encore placée.
+    col: int,
+    row: int,
+}
+
+component DesktopIcon inherits Rectangle {
+    in property <IconData> data;
+    // Seuil à partir duquel un appui devient un glisser.
+    private property <length> drag-threshold: 5px;
+    out property <bool> dragging: touch.pressed
+        && (abs(touch.mouse-x - touch.pressed-x) > drag-threshold
+            || abs(touch.mouse-y - touch.pressed-y) > drag-threshold
+            || drag-active);
+    // Décalage de l'icône suivant le pointeur ; revient à zéro avec une animation après le dépôt.
+    in-out property <length> offset-x;
+    in-out property <length> offset-y;
+    private property <bool> drag-active;
+    private property <length> from-x;
+    private property <length> from-y;
+
+    // Appui (avec Ctrl ?), double-clic, déplacement (centre dans le repère de la zone) et dépôt.
+    callback pressed(bool);
+    callback activated();
+    callback drag-moved(length, length);
+    callback dropped(length, length);
+
+    width: 104px;
+    height: 112px;
+    opacity: dragging ? 0.85 : 1.0;
+
+    // Seul le retour à la case est animé ; suivre le pointeur et se recaler après un dépôt ne le sont pas.
+    private property <bool> settling;
+    animate offset-x { duration: settling ? 140ms : 0ms; easing: ease-out; }
+    animate offset-y { duration: settling ? 140ms : 0ms; easing: ease-out; }
+
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: parent.width - 8px;
+        height: parent.height - 8px;
+        border-radius: Theme.radius;
+        background: root.data.selected ? Theme.wallpaper-selected
+                  : touch.has-hover ? Theme.wallpaper-hover : transparent;
+    }
+
+    // Tuile puis libellé, centrés dans la cellule (le contenu fait 56 + 8 + 16 px de haut).
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        y: (root.height - 80px) / 2;
+        width: 56px;
+        height: 56px;
+        border-radius: Theme.radius;
+        background: root.data.tint;
+        Text {
+            text: root.data.glyph;
+            color: white;
+            font-size: 26px;
+            font-weight: 700;
+        }
+    }
+
+    Text {
+        x: (root.width - self.width) / 2;
+        y: (root.height - 80px) / 2 + 64px;
+        width: 92px;
+        height: 16px;
+        text: root.data.label;
+        color: Theme.wallpaper-text;
+        font-family: Theme.font-family;
+        font-size: Theme.font-size-small;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+
+    touch := TouchArea {
+        pointer-event(event) => {
+            if (event.button != PointerEventButton.left) { return; }
+            if (event.kind == PointerEventKind.down) {
+                root.pressed(event.modifiers.control);
+            } else if (event.kind == PointerEventKind.up && root.drag-active) {
+                root.drag-active = false;
+                // L'icône reste où on l'a lâchée, puis glisse jusqu'à sa case : si le modèle la
+                // déplace, le décalage est recalé pour que rien ne bouge à l'écran.
+                root.settling = false;
+                root.from-x = root.x;
+                root.from-y = root.y;
+                root.dropped(root.x + root.width / 2 + root.offset-x, root.y + root.height / 2 + root.offset-y);
+                root.offset-x = root.from-x + root.offset-x - root.x;
+                root.offset-y = root.from-y + root.offset-y - root.y;
+                root.settle();
+            }
+        }
+        moved => {
+            if (self.pressed && root.dragging) {
+                root.drag-active = true;
+                root.offset-x = self.mouse-x - self.pressed-x;
+                root.offset-y = self.mouse-y - self.pressed-y;
+                root.drag-moved(root.x + root.width / 2 + root.offset-x, root.y + root.height / 2 + root.offset-y);
+            }
+        }
+        double-clicked => { root.activated(); }
+    }
+
+    function settle() {
+        settling = true;
+        offset-x = 0px;
+        offset-y = 0px;
+    }
+}
+
+// Bureau : icônes, sélection (clic, Ctrl+clic, glisser) et ouverture (double-clic, Entrée).
+export component DesktopWindow inherits Window {
+    in property <[IconData]> icons;
+    // Zone des icônes : toute la surface libre, sans la place de la barre sur son bord.
+    in property <length> inset-top: 24px;
+    in property <length> inset-left: 24px;
+    in property <length> inset-right: 24px;
+    in property <length> inset-bottom: 24px;
+    // Case visée pendant un glisser-déposer (-1 : aucune).
+    in property <int> drop-col: -1;
+    in property <int> drop-row: -1;
+
+    // Sélection à la souris : zone tracée (repère de la fenêtre) ; Ctrl ajoute à la sélection.
+    callback selection-started(bool);
+    callback selection-changed(length, length, length, length);
+    callback icon-pressed(int, bool);
+    callback icon-activated(int);
+    callback icon-drag-moved(int, length, length);
+    callback icon-dropped(int, length, length);
+    callback context-requested(length, length);
+    callback menus-dismissed();
+    callback select-all();
+    callback select-none();
+    callback open-selection();
+
+    no-frame: true;
+    background: Theme.wallpaper-bottom;
+
+    private property <length> origin-x;
+    private property <length> origin-y;
+    private property <length> current-x;
+    private property <length> current-y;
+
+    Rectangle {
+        background: @linear-gradient(180deg, Theme.wallpaper-top 0%, Theme.wallpaper-bottom 100%);
+    }
+
+    // Échap : désélectionner ; Ctrl+A : tout sélectionner ; Entrée : ouvrir la sélection.
+    keyboard := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.select-none();
+                return accept;
+            }
+            if (event.text == "a" && event.modifiers.control) {
+                root.select-all();
+                return accept;
+            }
+            if (event.text == Key.Return) {
+                root.open-selection();
+                return accept;
+            }
+            reject
+        }
+
+        // Fond du bureau : un glisser (bouton gauche) trace la zone de sélection ; un clic droit
+        // ouvre le menu contextuel. Déclaré avant la grille : les icônes reçoivent leurs clics.
+        background-touch := TouchArea {
+            pointer-event(event) => {
+                if (event.kind != PointerEventKind.down) { return; }
+                if (event.button == PointerEventButton.right) {
+                    root.context-requested(self.mouse-x, self.mouse-y);
+                } else if (event.button == PointerEventButton.left) {
+                    root.menus-dismissed();
+                    keyboard.focus();
+                    root.origin-x = max(0px, min(self.mouse-x, root.width));
+                    root.origin-y = max(0px, min(self.mouse-y, root.height));
+                    root.current-x = root.origin-x;
+                    root.current-y = root.origin-y;
+                    root.selection-started(event.modifiers.control);
+                }
+            }
+            moved => {
+                if (self.pressed) {
+                    root.current-x = max(0px, min(self.mouse-x, root.width));
+                    root.current-y = max(0px, min(self.mouse-y, root.height));
+                    root.selection-changed(min(root.origin-x, root.current-x),
+                        min(root.origin-y, root.current-y),
+                        abs(root.current-x - root.origin-x), abs(root.current-y - root.origin-y));
+                }
+            }
+        }
+
+        area := Rectangle {
+            x: root.inset-left;
+            y: root.inset-top;
+            width: root.width - root.inset-left - root.inset-right;
+            height: root.height - root.inset-top - root.inset-bottom;
+
+            // Repère la case d'arrivée pendant un glisser-déposer.
+            Rectangle {
+                visible: root.drop-col >= 0;
+                x: root.drop-col * 104px + 4px;
+                y: root.drop-row * 112px + 4px;
+                width: 96px;
+                height: 104px;
+                border-radius: Theme.radius;
+                border-color: Theme.wallpaper-accent;
+                border-width: 2px;
+            }
+
+            for icon[index] in root.icons: item := DesktopIcon {
+                data: icon;
+                visible: icon.col >= 0;
+                x: icon.col * 104px;
+                y: icon.row * 112px;
+                z: self.dragging ? 10 : 0;   // l'icône glissée passe au-dessus des autres
+
+                pressed(ctrl) => {
+                    root.menus-dismissed();
+                    keyboard.focus();
+                    root.icon-pressed(index, ctrl);
+                }
+                activated => { root.icon-activated(index); }
+                drag-moved(cx, cy) => { root.icon-drag-moved(index, cx, cy); }
+                dropped(cx, cy) => {
+                    // L'icône reste où on l'a lâchée, puis glisse jusqu'à sa case (cf. le modèle).
+                    root.icon-dropped(index, cx, cy);
+                }
+            }
+        }
+    }
+
+    // Zone de sélection, dessinée par-dessus les icônes.
+    Rectangle {
+        visible: background-touch.pressed && (self.width > 0px || self.height > 0px);
+        x: min(root.origin-x, root.current-x);
+        y: min(root.origin-y, root.current-y);
+        width: abs(root.current-x - root.origin-x);
+        height: abs(root.current-y - root.origin-y);
+        background: Theme.wallpaper-selected;
+        border-color: Theme.wallpaper-accent;
+        border-width: 1px;
+    }
+}
