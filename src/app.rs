@@ -66,6 +66,7 @@ pub struct App {
     last_theme: Instant,
     desktop_size: (u32, u32),
     clock_text: String,
+    language: clock::Language,
 }
 
 fn argb(value: u32) -> Color {
@@ -179,6 +180,7 @@ impl App {
             last_theme: Instant::now(),
             desktop_size: (0, 0),
             clock_text: String::new(),
+            language: clock::Language::from_env(),
         };
         app.connect_callbacks();
         app.apply_settings(host);
@@ -291,6 +293,7 @@ impl App {
     fn update_clock(&mut self) {
         let text = clock::format(
             clock::Moment::now(),
+            self.language,
             self.settings.clock_seconds,
             self.settings.panel_edge.is_vertical(),
         );

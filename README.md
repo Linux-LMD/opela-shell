@@ -61,6 +61,6 @@ OPELA_SNAPSHOT_DIR=/tmp/snap cargo test snapshot -- --ignored
 
 - Échelle d'écran fixée à 1 (le réglage `display/scale` n'est pas encore appliqué côté client).
 - Pas de curseur propre : le compositeur affiche le sien.
-- L'horloge est en français (jours et mois abrégés) ; Qt suivait la langue du système.
+- L'horloge suit `LC_ALL`, `LC_TIME` puis `LANG` comme Qt, mais ne connaît que le français ; toute autre langue donne l'anglais.
 - La police « Inter » doit être installée ; sinon Slint prend une police par défaut.
 - Slint est sous GPL-3.0 ou licence Slint royalty-free : le crate est donc déclaré en GPL-3.0-only.
