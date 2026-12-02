@@ -1,25 +1,22 @@
 [package]
 name = "opela-shell"
-version = "0.1.0"
-edition = "2021"
-rust-version = "1.86"
 description = "Bureau, barre des tâches et menu démarrer d'Opela (Rust, Slint, layer-shell)"
-license = "GPL-3.0-only"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
 
 [dependencies]
-slint = { version = "1.19", default-features = false, features = ["std", "compat-1-2", "renderer-software", "software-renderer-systemfonts"] }
+opela.workspace = true
+slint = { workspace = true, features = ["std", "compat-1-2", "renderer-software", "software-renderer-systemfonts"] }
 smithay-client-toolkit = "0.21"
 wayland-client = "0.31"
 calloop = "0.14"
 calloop-wayland-source = "0.4"
 bytemuck = { version = "1", features = ["derive"] }
 chrono = { version = "0.4", default-features = false, features = ["clock"] }
-tracing = "0.1"
-tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tracing.workspace = true
+tracing-subscriber.workspace = true
 
 [build-dependencies]
-slint-build = "1.19"
-
-[profile.release]
-lto = "thin"
-codegen-units = 1
+slint-build.workspace = true

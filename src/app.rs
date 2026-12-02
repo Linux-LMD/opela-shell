@@ -11,13 +11,16 @@ use std::{
 use slint::{Color, ComponentHandle, ModelRc, VecModel};
 use smithay_client_toolkit::shell::wlr_layer::{Anchor, KeyboardInteractivity, Layer};
 
+use opela::{
+    launcher,
+    settings::{self, DesktopSettings, PanelEdge},
+    theme::{self, Palette},
+};
+
 use crate::{
     clock,
     desktop::Desktop,
     host::{self, Host, SurfaceId, SurfaceSpec},
-    launcher,
-    settings::{self, DesktopSettings, PanelEdge},
-    theme::{self, Palette},
     DesktopWindow, MenuEntry, MenuWindow, PanelWindow, Theme,
 };
 

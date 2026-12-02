@@ -5,11 +5,15 @@ use std::{path::PathBuf, rc::Rc};
 
 use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
 
-use crate::{
-    grid::{self, Cell, Grid, Slot, CELL_HEIGHT, CELL_WIDTH},
+use opela::{
     launcher,
     settings::{self, PanelEdge},
-    theme, DesktopWindow, IconData,
+    theme,
+};
+
+use crate::{
+    grid::{self, Cell, Grid, Slot, CELL_HEIGHT, CELL_WIDTH},
+    DesktopWindow, IconData,
 };
 
 /// Marge de la zone des icônes autour de l'écran, et distance à la barre sur son bord.

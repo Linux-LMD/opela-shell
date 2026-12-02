@@ -5,9 +5,6 @@ mod clock;
 mod desktop;
 mod grid;
 mod host;
-mod launcher;
-mod settings;
-mod theme;
 
 slint::include_modules!();
 

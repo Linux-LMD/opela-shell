@@ -639,9 +639,9 @@ mod tests {
     #[ignore = "écrit des images ; nécessite OPELA_SNAPSHOT_DIR"]
     fn snapshot_windows() {
         install_platform();
-        let palette = crate::theme::palette(
-            &crate::settings::DesktopSettings {
-                theme: crate::settings::ThemeMode::Dark,
+        let palette = opela::theme::palette(
+            &opela::settings::DesktopSettings {
+                theme: opela::settings::ThemeMode::Dark,
                 ..Default::default()
             },
             12,
